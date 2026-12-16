@@ -851,12 +851,12 @@
             direction: ltr;
         }
 
-        /* نافذة لوحة الأدمن — تظهر فوق شاشة القفل أيضاً */
+        /* نافذة لوحة الأدمن من الهيدر */
         #adminDrawerModal {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.72);
-            z-index: 1000005;
+            background: rgba(15, 23, 42, 0.65);
+            z-index: 90000;
             display: none;
             align-items: center;
             justify-content: center;
@@ -1052,6 +1052,7 @@
             <div class="admin-drawer-head">
                 <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                     <strong style="font-size:16px;">لوحة الأدمن</strong>
+                    <span id="drawerAdminRoleBadge" style="font-size:11.5px; font-weight:800; padding:2px 9px; border-radius:6px; background:#eff6ff; color:#1d4ed8; display:none;"></span>
                     <span id="drawerSiteState" style="font-size:12px; font-weight:800; padding:2px 9px; border-radius:6px; background:#dcfce7; color:#166534;">الموقع مفتوح</span>
                 </div>
                 <div style="display:flex; gap:8px;">
@@ -1064,15 +1065,15 @@
                 <!-- تسجيل دخول الأدمن -->
                 <div class="admin-login-box" id="adminLoginPanel">
                     <h3 style="font-size:18px; margin-bottom:4px;">دخول الأدمن</h3>
-                    <p style="font-size:12.5px; color:#64748b; margin-bottom:14px;">أدخل اسم الأدمن ورقم الهاتف</p>
-                    <form id="adminDrawerLoginForm">
+                    <p style="font-size:12.5px; color:#64748b; margin-bottom:14px;">أدخل الاسم أو الباسورد ورقم الهاتف</p>
+                    <form id="adminDrawerLoginForm" autocomplete="off">
                         <div class="admin-field">
-                            <label for="drawerAdminName">الاسم</label>
-                            <input type="text" id="drawerAdminName" required placeholder="اكتب اسم الأدمن...">
+                            <label for="drawerAdminName">الاسم أو الباسورد</label>
+                            <input type="password" id="drawerAdminName" autocomplete="new-password" required placeholder="اكتب الاسم أو الباسورد...">
                         </div>
                         <div class="admin-field">
                             <label for="drawerAdminPhone">رقم الهاتف</label>
-                            <input type="tel" id="drawerAdminPhone" dir="ltr" required placeholder="اكتب رقم الهاتف...">
+                            <input type="password" id="drawerAdminPhone" inputmode="tel" autocomplete="new-password" dir="ltr" required placeholder="اكتب رقم الهاتف...">
                         </div>
                         <button type="submit" class="btn-primary" style="width:100%;">دخول</button>
                         <div id="drawerLoginErr" style="color:#dc2626; font-size:12.5px; font-weight:700; margin-top:8px; text-align:center;"></div>
@@ -1081,7 +1082,7 @@
 
                 <!-- محتوى لوحة الأدمن بعد الدخول -->
                 <div id="adminMainPanel" style="display:none;">
-                    <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
+                    <div id="adminSiteControlBar" style="display:none; background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:12px; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
                         <div style="display:flex; flex-wrap:wrap; gap:8px; flex:1;">
                             <input type="text" id="drawerLockMsgInput" placeholder="رسالة قفل الموقع..." style="flex:1; min-width:200px; padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;">
                             <button type="button" class="btn-outline" id="drawerSaveMsgBtn" style="padding:8px 12px; font-size:12.5px;">حفظ الرسالة</button>
@@ -1572,7 +1573,6 @@
             return clean ? "st_" + clean : "st_guest_" + Date.now();
         }
 
-        // مزامنة قفل وفتح الموقع من لوحة الأدمن
         const adminLockOverlay = document.getElementById("adminSiteLockOverlay");
         const adminLockMessage = document.getElementById("adminSiteLockMessage");
         const drawerSiteState = document.getElementById("drawerSiteState");
@@ -1589,7 +1589,7 @@
             isSiteCurrentlyOpen = data.is_open !== false;
 
             if (!isSiteCurrentlyOpen) {
-                adminLockMessage.textContent = data.maintenance_message || "بنطور في الموقع ونعدّل فيه حالياً، والموقع هيفتح تاني قريباً.";
+                adminLockMessage.textContent = data.maintenance_message || "الموقع مغلق حالياً.";
                 adminLockOverlay.classList.add("active");
                 drawerSiteState.textContent = "الموقع مغلق";
                 drawerSiteState.style.background = "#fee2e2";
@@ -1610,7 +1610,6 @@
             }
         });
 
-        // عداد الزوار الكلي + المتصلين الآن (Online)
         runTransaction(ref(db, "site_analytics/total_visits"), (curr) => (curr || 0) + 1);
 
         onlineSessionRef = push(ref(db, "site_analytics/online_users"));
@@ -1624,7 +1623,6 @@
             }
         });
 
-        // دالة تسجيل الحركات وإرسالها للوحة الأدمن
         async function sendActivityToAdmin(userName, action, details) {
             try {
                 const dt = getDateTimeParts();
@@ -1642,7 +1640,6 @@
             }
         }
 
-        // دالة إرسال نتيجة الامتحان كاملة إلى لوحة الأدمن
         async function sendExamResultToAdmin({
             studentName,
             score,
@@ -1695,11 +1692,22 @@
         // ============================================================
         // 1.5 نافذة لوحة الأدمن من زر الهيدر أو النقطة السرية
         // ============================================================
-        const ADMIN_CREDS = {
-            name: String.fromCharCode(...[1571, 1581, 1605, 1583, 32, 1610, 1587, 1585, 1610, 32, 1593, 1579, 1605, 1575, 1606]),
-            phone: String.fromCharCode(...[43, 50, 48, 49, 48, 49, 56, 53, 54, 50, 51, 54, 57]),
-            sessionKey: "ayt_header_admin_session"
+        const ADMIN_ACCOUNTS = {
+            owner: {
+                role: "owner",
+                label: "أحمد يسري (صلاحيات كاملة)",
+                name: String.fromCharCode(...[1571, 1581, 1605, 1583, 32, 1610, 1587, 1585, 1610, 32, 1593, 1579, 1605, 1575, 1606]),
+                pass: String.fromCharCode(...[1602, 1604, 1576, 1610, 32, 1575, 1605, 1610]),
+                phone: String.fromCharCode(...[43, 50, 48, 49, 48, 49, 56, 53, 54, 50, 51, 54, 57])
+            },
+            viewer: {
+                role: "viewer",
+                label: "محمد أحمد ابراهيم (عرض الزوار والامتحانات فقط)",
+                name: String.fromCharCode(...[1605, 1581, 1605, 1583, 32, 1571, 1581, 1605, 1583, 32, 1575, 1576, 1585, 1575, 1607, 1610, 1605]),
+                phone: String.fromCharCode(...[43, 50, 48, 49, 49, 52, 51, 53, 51, 54, 50, 55, 48])
+            }
         };
+        const ADMIN_SESSION_KEY = "ayt_header_admin_session_v2";
 
         function normArName(v = "") {
             return String(v).trim().replace(/\s+/g, " ").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
@@ -1713,12 +1721,36 @@
             return s;
         }
 
-        function isAdminLoggedIn() {
+        function authenticateAdmin(secretOrNameInput, phoneInput) {
+            const ph = normEgPhone(phoneInput);
+            const rawSecret = String(secretOrNameInput || "").trim();
+            const normSecret = normArName(rawSecret);
+
+            if (
+                ph === normEgPhone(ADMIN_ACCOUNTS.owner.phone) &&
+                (normSecret === normArName(ADMIN_ACCOUNTS.owner.pass) || normSecret === normArName(ADMIN_ACCOUNTS.owner.name))
+            ) {
+                return { role: "owner", label: ADMIN_ACCOUNTS.owner.label };
+            }
+
+            if (
+                ph === normEgPhone(ADMIN_ACCOUNTS.viewer.phone) &&
+                normSecret === normArName(ADMIN_ACCOUNTS.viewer.name)
+            ) {
+                return { role: "viewer", label: ADMIN_ACCOUNTS.viewer.label };
+            }
+
+            return null;
+        }
+
+        function getCurrentAdminSession() {
             try {
-                const raw = JSON.parse(sessionStorage.getItem(ADMIN_CREDS.sessionKey) || "null");
-                return raw && normArName(raw.name) === normArName(ADMIN_CREDS.name) && normEgPhone(raw.phone) === normEgPhone(ADMIN_CREDS.phone);
+                const raw = JSON.parse(sessionStorage.getItem(ADMIN_SESSION_KEY) || "null");
+                if (raw && raw.role === "owner") return { role: "owner", label: ADMIN_ACCOUNTS.owner.label };
+                if (raw && raw.role === "viewer") return { role: "viewer", label: ADMIN_ACCOUNTS.viewer.label };
+                return null;
             } catch {
-                return false;
+                return null;
             }
         }
 
@@ -1726,6 +1758,8 @@
         const adminLoginPanel = document.getElementById("adminLoginPanel");
         const adminMainPanel = document.getElementById("adminMainPanel");
         const adminLogoutBtn = document.getElementById("adminLogoutBtn");
+        const adminSiteControlBar = document.getElementById("adminSiteControlBar");
+        const drawerAdminRoleBadge = document.getElementById("drawerAdminRoleBadge");
         let drawerDataBound = false;
 
         function bindDrawerAdminRealtime() {
@@ -1814,19 +1848,41 @@
         }
 
         function refreshAdminDrawerView() {
-            if (isAdminLoggedIn()) {
+            const session = getCurrentAdminSession();
+            if (session) {
                 adminLoginPanel.style.display = "none";
                 adminMainPanel.style.display = "block";
                 adminLogoutBtn.style.display = "inline-flex";
+                drawerAdminRoleBadge.style.display = "inline-block";
+                drawerAdminRoleBadge.textContent = session.label;
+
+                if (session.role === "owner") {
+                    adminSiteControlBar.style.display = "flex";
+                } else {
+                    adminSiteControlBar.style.display = "none";
+                }
+
                 bindDrawerAdminRealtime();
             } else {
                 adminLoginPanel.style.display = "block";
                 adminMainPanel.style.display = "none";
                 adminLogoutBtn.style.display = "none";
+                drawerAdminRoleBadge.style.display = "none";
+                adminSiteControlBar.style.display = "none";
             }
         }
 
+        function clearAdminInputs() {
+            const nEl = document.getElementById("drawerAdminName");
+            const pEl = document.getElementById("drawerAdminPhone");
+            const eEl = document.getElementById("drawerLoginErr");
+            if (nEl) nEl.value = "";
+            if (pEl) pEl.value = "";
+            if (eEl) eEl.textContent = "";
+        }
+
         function openAdminModalHandler() {
+            clearAdminInputs();
             refreshAdminDrawerView();
             adminDrawerModal.classList.add("open");
         }
@@ -1848,8 +1904,9 @@
             const p = document.getElementById("drawerAdminPhone").value;
             const err = document.getElementById("drawerLoginErr");
 
-            if (normArName(n) === normArName(ADMIN_CREDS.name) && normEgPhone(p) === normEgPhone(ADMIN_CREDS.phone)) {
-                sessionStorage.setItem(ADMIN_CREDS.sessionKey, JSON.stringify({ name: ADMIN_CREDS.name, phone: ADMIN_CREDS.phone }));
+            const matched = authenticateAdmin(n, p);
+            if (matched) {
+                sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ role: matched.role }));
                 err.textContent = "";
                 refreshAdminDrawerView();
             } else {
@@ -1858,7 +1915,8 @@
         });
 
         adminLogoutBtn.addEventListener("click", function () {
-            sessionStorage.removeItem(ADMIN_CREDS.sessionKey);
+            sessionStorage.removeItem(ADMIN_SESSION_KEY);
+            clearAdminInputs();
             refreshAdminDrawerView();
         });
 
@@ -1867,6 +1925,8 @@
         });
 
         drawerToggleSiteBtn.addEventListener("click", async function () {
+            const session = getCurrentAdminSession();
+            if (!session || session.role !== "owner") return;
             await update(ref(db, "site_control"), {
                 is_open: !isSiteCurrentlyOpen,
                 maintenance_message: drawerLockMsgInput.value || "بنطور في الموقع ونعدّل فيه حالياً، والموقع هيفتح تاني قريباً.",
@@ -1875,6 +1935,8 @@
         });
 
         document.getElementById("drawerSaveMsgBtn").addEventListener("click", async function () {
+            const session = getCurrentAdminSession();
+            if (!session || session.role !== "owner") return;
             await update(ref(db, "site_control"), {
                 maintenance_message: drawerLockMsgInput.value,
                 updated_at: Date.now()
@@ -1894,7 +1956,6 @@
         }
         secureMediaElements();
 
-        // Browser Speech Synthesis
         const speechStatusEl = document.getElementById("speechStatusText");
         let cachedVoices = [];
 
@@ -1955,7 +2016,6 @@
             }
         });
 
-        // Navigation Menu
         const menuToggleBtn = document.getElementById("menuToggleBtn");
         const mainMenu = document.getElementById("mainMenu");
 
@@ -1971,7 +2031,6 @@
             });
         });
 
-        // 1,000 Words Dictionary
         const baseWords = [
             ["project", "مشروع", "Work & Tech"], ["client", "عميل", "Work & Tech"], ["freelance", "عمل حر", "Work & Tech"],
             ["deadline", "موعد نهائي", "Work & Tech"], ["interface", "واجهة", "Work & Tech"], ["database", "قاعدة بيانات", "Work & Tech"],
@@ -2087,7 +2146,6 @@
             if (page < totalPages) { page++; renderWords(); }
         });
 
-        // Translator
         const quickPhrases = {
             "تطوير الويب": "Web development",
             "العمل الحر": "Freelancing and remote work",
@@ -2123,7 +2181,6 @@
             speakEnglish(outVal || inVal);
         });
 
-        // Syllabus Tabs
         document.querySelectorAll(".tab-btn").forEach(function (btn) {
             btn.addEventListener("click", function () {
                 const targetId = btn.getAttribute("data-tab");
@@ -2136,7 +2193,6 @@
             });
         });
 
-        // 30 Baccalaureate Questions
         const examBank = [
             { tag: "Unit 1 • Grammar", q: "If the fire alarm rings, students _______ leave the building immediately.", options: ["may", "can", "have to", "might"], ans: "have to" },
             { tag: "Unit 1 • Inversion", q: "_______ they known the road was closed, they would have chosen another route.", options: ["Were", "Should", "Had", "Unless"], ans: "Had" },

@@ -851,12 +851,12 @@
             direction: ltr;
         }
 
-        /* نافذة لوحة الأدمن من الهيدر */
+        /* نافذة لوحة الأدمن من الهيدر أو النقطة السرية */
         #adminDrawerModal {
             position: fixed;
             inset: 0;
             background: rgba(15, 23, 42, 0.65);
-            z-index: 90000;
+            z-index: 1000010; /* فوق شاشة القفل (1000000) والنقطة البيضاء */
             display: none;
             align-items: center;
             justify-content: center;
@@ -1022,7 +1022,7 @@
             بنطور في الموقع ونعدّل فيه حالياً، والموقع هيفتح تاني قريباً.
         </p>
         <!-- نقطة بيضاء صغيرة مخفية لفتح لوحة الأدمن والموقع مقفول -->
-        <button type="button" id="secretLockAdminDot" aria-label="." style="position:fixed; bottom:14px; left:14px; width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,0.22); border:none; padding:0; cursor:pointer; z-index:1000002;"></button>
+        <button type="button" id="secretLockAdminDot" aria-label="." style="position:fixed; bottom:14px; left:14px; width:12px; height:12px; border-radius:50%; background:rgba(255,255,255,0.28); border:none; padding:0; cursor:pointer; z-index:1000020;"></button>
     </div>
 
     <!-- Pure Blackout Shield -->
